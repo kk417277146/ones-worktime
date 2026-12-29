@@ -1,0 +1,31 @@
+# ONES 批量填工时
+
+为指定 ONES 团队配置的篡改猴脚本，支持批量建任务、登记工时、月历排期和快捷登记。
+
+## 安装与升级
+
+1. 安装并启用 [Tampermonkey](https://www.tampermonkey.net/)。
+2. 打开 [安装或升级 ONES 批量填工时](https://raw.githubusercontent.com/kk417277146/ones-worktime/main/ones-worktime.user.js)，检查来源与脚本内容后确认安装。
+3. 刷新 ONES 项目页面，点击小紫打开工具。
+
+旧版手动粘贴安装的用户请通过上面的链接更新一次。若出现两个同名脚本，请仅启用新版。第一次升级前请先保存未提交的工作。
+
+从 4.10.0 起，篡改猴可按自己的更新设置检查 GitHub 上的版本。请启用脚本更新检查，并确认浏览器可以访问 raw.githubusercontent.com。新版本可能需要确认。若刚发布仍显示旧版，请稍后再检查。
+
+## 权限与数据
+
+脚本仅匹配 task.zto56.com 的项目页面。使用当前登录账号的 ONES 权限读写任务及工时，草稿和偏好保存在浏览器本地。请先核对登录人、项目与提交内容。安装后会信任本仓库维护者发布的后续脚本，请仅从可信仓库安装。
+
+## 维护者发布步骤
+
+修改 ones-worktime.user.js 并递增 @version，保持 @name、@namespace 和两个更新地址稳定。运行以下命令生成版本检查文件并核对改动。
+
+```sh
+node prepare-release.mjs
+git diff --stat
+git add ones-worktime.user.js ones-worktime.meta.js
+git commit -m "更新脚本版本"
+git push origin main
+```
+
+发布后核对[版本检查文件](https://raw.githubusercontent.com/kk417277146/ones-worktime/main/ones-worktime.meta.js)和安装脚本版本一致。若需回退功能，请将修复内容作为更高版本发布。
