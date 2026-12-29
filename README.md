@@ -2,6 +2,8 @@
 
 为指定 ONES 团队配置的篡改猴脚本，支持批量建任务、登记工时、月历排期和快捷登记。
 
+![小紫快捷菜单，含批量建任务、批量填工时和任务日历](assets/quick-menu.png)
+
 ## 安装与升级
 
 1. 安装并启用 [Tampermonkey](https://www.tampermonkey.net/)。
