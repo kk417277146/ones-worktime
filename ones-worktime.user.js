@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ONES 批量填工时
 // @namespace    local.ones.worktime
-// @version      4.11.1
+// @version      4.11.2
 // @updateURL    https://raw.githubusercontent.com/kk417277146/ones-worktime/main/ones-worktime.meta.js
 // @downloadURL  https://raw.githubusercontent.com/kk417277146/ones-worktime/main/ones-worktime.user.js
 // @description  管理本人子任务，并为已有子任务批量登记工时
@@ -1004,7 +1004,6 @@
     close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
     import: '<path d="M12 4v10.5"/><path d="M7.5 10l4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-    sweep: '<path d="M4 7h10M4 12h10M4 17h6"/><path d="M15 16l2 2 4-4.5"/>',
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
     reset: '<path d="M3 11a9 9 0 1 1 2.4 7"/><path d="M3 4v7h7"/>',
     send: '<path d="M20 4L9.5 14.5"/><path d="M20 4l-6.5 16-4-5.5L4 10.5 20 4z"/>',
@@ -1277,10 +1276,9 @@
   .obw-card-foot kbd{font-family:inherit;font-size:11px;color:var(--t3);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;margin:0 2px;background:#fff}
   .obw-add-group{width:100%;height:48px;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px dashed #d0d4da;background:transparent;color:var(--t2);border-radius:12px;cursor:pointer;font-size:13px;font-family:inherit;transition:all .15s}
   .obw-add-group:hover{border-color:var(--p);color:var(--p);background:#fff}
-  .obw-tools{display:flex;justify-content:center;gap:4px;margin-top:10px}
 
-  #obw-root.obw-busy .obw-card,#obw-root.obw-busy .obw-settings,#obw-root.obw-busy .obw-add-group,#obw-root.obw-busy .obw-tools,#obw-root.obw-busy .obw-user{pointer-events:none}
-  #obw-root.obw-busy .obw-settings,#obw-root.obw-busy .obw-add-group,#obw-root.obw-busy .obw-tools{opacity:.6}
+  #obw-root.obw-busy .obw-card,#obw-root.obw-busy .obw-settings,#obw-root.obw-busy .obw-add-group,#obw-root.obw-busy .obw-user{pointer-events:none}
+  #obw-root.obw-busy .obw-settings,#obw-root.obw-busy .obw-add-group{opacity:.6}
 
   /* ---------- 底部 ---------- */
   .obw-foot{background:var(--card);border-top:1px solid var(--line);padding:14px 24px calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(17,24,39,.03)}
@@ -2333,10 +2331,7 @@
     const unmatched = visibleGroups.filter((group) => !defaultParents.some((parent) => parent.uuid === group.parent?.requirement?.uuid));
     body.innerHTML = '<div id="obw-parent-notice" class="obw-paste-hint" role="status" hidden></div>' +
       filterHtml + '<div id="obw-no-requirements" hidden class="obw-paste-hint" role="status">暂无符合条件的需求或任务</div>' +
-      sections.join('') + unmatched.map(renderHoursTask).join('') + `
-      <div class="obw-tools">
-        <button class="obw-link muted" data-act="clear-done">${icon('sweep', 15)}清除已完成</button>
-      </div>`;
+      sections.join('') + unmatched.map(renderHoursTask).join('');
     filterRequirements();
     body.scrollTop = scroll;
     renderParentNotice();
@@ -2835,10 +2830,6 @@
       case 'del-row':
         g.rows = g.rows.filter((r) => r.id !== el.dataset.r);
         if (!g.rows.length) g.rows.push(newRow());
-        renderBody();
-        break;
-      case 'clear-done':
-        state.groups.forEach((x) => { x.rows = x.rows.filter((r) => !r.done); if (!x.rows.length) x.rows.push(newRow()); });
         renderBody();
         break;
       case 'import-open': showImport(); return;
