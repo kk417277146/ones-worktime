@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ONES 批量填工时
 // @namespace    local.ones.worktime
-// @version      4.11.0
+// @version      4.11.1
 // @updateURL    https://raw.githubusercontent.com/kk417277146/ones-worktime/main/ones-worktime.meta.js
 // @downloadURL  https://raw.githubusercontent.com/kk417277146/ones-worktime/main/ones-worktime.user.js
 // @description  管理本人子任务，并为已有子任务批量登记工时
@@ -509,24 +509,49 @@
   const planField = (id, date) => ({ field_uuid: id, type: 5, value: date ? dateToTs(date) : null, date_value: date || null });
   const taskLink = (task) => '/project/#/team/' + getTeam() + '/task/' + task.uuid;
 
+  const requirementQueries = {manage:'', hours:''};
+  function requirementSearch() {
+    return `<input type="search" class="obw-requirement-search" aria-label="搜索需求名称" placeholder="搜索需求名称" autocomplete="off" value="${esc(requirementQueries[mode])}">`;
+  }
+
   function filterRequirements() {
-    const bar = root.querySelector('#obw-requirement-filters');
-    if (!bar) return;
-    const ids = new Set(defaultParents.filter(matchesOwner).map(parent => parent.uuid));
-    const created = new Set(children.map(task => task.parent?.uuid).filter(id => ids.has(id)));
-    const counts = {all: ids.size, empty: ids.size - created.size, created: created.size};
-    for (const button of bar.querySelectorAll('button')) {
+    const body = root.querySelector('#obw-body');
+    const bar = body.querySelector('.obw-filters');
+    if (!bar || mode === 'calendar') return;
+    const managing = mode === 'manage';
+    const filter = managing ? managementFilter : hoursFilter;
+    const term = requirementQueries[mode].trim();
+    const needle = term.toLowerCase();
+    const parents = new Map(defaultParents.filter(p => matchesOwner(p) &&
+      (!needle || p.name.toLowerCase().includes(needle))).map(p => [p.uuid,p]));
+    const tasks = children.filter(t => parents.has(t.parent?.uuid));
+    const created = new Set(tasks.map(t => t.parent.uuid));
+    const done = tasks.filter(t => t.status?.name === '已完成').length;
+    const counts = managing
+      ? {all:parents.size, empty:parents.size-created.size, created:created.size}
+      : {all:tasks.length, pending:tasks.length-done, done};
+    for (const button of bar.querySelectorAll('button[data-filter]')) {
       const key = button.dataset.filter;
       button.querySelector('b').textContent = counts[key];
-      button.classList.toggle('primary', key === managementFilter);
-      button.setAttribute('aria-pressed', String(key === managementFilter));
+      button.classList.toggle('primary', key === filter);
+      button.setAttribute('aria-pressed', String(key === filter));
     }
-    bar.querySelector('small').hidden = managementFilter === 'all';
-    for (const card of root.querySelectorAll('section[data-requirement]')) {
-      card.hidden = !ids.has(card.dataset.requirement) || managementFilter !== 'all' &&
-        created.has(card.dataset.requirement) !== (managementFilter === 'created');
+    bar.querySelector('small').hidden = filter === 'all' && !term;
+    let visible = 0;
+    for (const card of body.querySelectorAll('section[data-requirement]')) {
+      const parent = parents.get(card.dataset.requirement);
+      card.hidden = !parent || (managing && filter !== 'all' &&
+        created.has(parent.uuid) !== (filter === 'created'));
+      if (card.hidden) continue;
+      visible++;
+      card.querySelector('.obw-card-head .name').innerHTML =
+        '#' + esc(parent.number) + ' ' + markMatch(parent.name,term);
     }
-    root.querySelector('#obw-no-requirements').hidden = !defaultParents.length || counts[managementFilter] > 0;
+    for (const card of body.querySelectorAll(':scope > .obw-card:not([data-requirement])')) {
+      card.hidden = !!term;
+      if (!card.hidden) visible++;
+    }
+    body.querySelector('#obw-no-requirements').hidden = visible > 0 || (!term && !defaultParents.length);
   }
 
   function renderManagement() {
@@ -535,6 +560,7 @@
       <div class="obw-filters" id="obw-requirement-filters" role="group" aria-label="按本人子任务创建情况筛选需求">
         ${[['all','全部'],['empty','未创建'],['created','已创建']].map(([key,label]) =>
           `<button type="button" class="obw-btn" data-act="requirement-filter" data-filter="${key}">${label}<b></b></button>`).join('')}
+        ${requirementSearch()}
         <small hidden>预览和提交包含所有筛选项下的任务修改</small>
       </div>
       <div id="obw-no-requirements" hidden class="obw-paste-hint" role="status">暂无符合条件的需求</div>` + defaultParents.map((parent) => `
@@ -1041,6 +1067,8 @@
   #obw-root .obw-filters button{height:32px;padding:0 12px;font-size:13px}
   #obw-root .obw-filters b{font-size:12px;background:var(--bg);border-radius:12px;padding:1px 6px}
   #obw-root .obw-filters .primary b{background:rgba(255,255,255,.22)}
+  #obw-root .obw-filters .obw-requirement-search{width:min(230px,100%);height:32px;margin-left:4px}
+  #obw-root .obw-card-head .name mark{background:#ffea99;color:#694600;border-radius:2px}
   #obw-root .obw-filters small{color:var(--t3);margin-left:auto}
   #obw-root .obw-hours-section>.obw-card{margin:8px 12px 12px}
   #obw-root .obw-top>.obw-actions{margin-right:auto;flex-wrap:nowrap}
@@ -1455,6 +1483,7 @@
     owners = ['','','']; roleIds = ownerRoles.map(()=>new Set()); members = []; ownerHits = null; ownerMessage = ''; ownerRequest++;
     quick = {task:'',rows:[]};
     monthKey = todayStr().slice(0,7);
+    requirementQueries.manage = requirementQueries.hours = '';
     hoursFilter = managementFilter = 'all';
 
     expandedSections.clear();
@@ -1512,6 +1541,12 @@
     window.addEventListener('resize', closePicker);
     root.addEventListener('keydown', (e) => {
       const el = e.target;
+      if (el.matches('.obw-requirement-search') && e.key === 'Escape' && el.value) {
+        e.preventDefault();
+        el.value = '';
+        onInput(e);
+        return;
+      }
       if (el.matches('select:not([multiple]):enabled') && ['ArrowDown','ArrowUp','Enter',' ','Escape','F4','Home','End'].includes(e.key)) {
         if (e.key==='Escape' && !combo) { el.blur(); return; }
         e.preventDefault();
@@ -2230,7 +2265,8 @@
     });
     const filterHtml = `<div class="obw-filters" role="group" aria-label="按子任务状态筛选">
       ${filters.map(([key,label,count]) => `<button type="button" class="obw-btn ${hoursFilter === key ? 'primary' : ''}" aria-pressed="${hoursFilter === key}" data-act="hours-filter" data-filter="${key}">${label}<b>${count}</b></button>`).join('')}
-      ${hoursFilter !== 'all' ? '<small>预览和提交包含所有筛选项下的工时</small>' : ''}
+      ${requirementSearch()}
+      <small hidden>预览和提交包含所有筛选项下的工时</small>
     </div>`;
     const lockedTasks = pendingCompletions();
     const renderHoursTask = (g) => {
@@ -2289,18 +2325,19 @@
     const sections = defaultParents.filter(matchesOwner).map((parent) => {
       const groups = visibleGroups.filter((group) => group.parent?.requirement?.uuid === parent.uuid);
       if (hoursFilter !== 'all' && !groups.length) return '';
-      return `<section class="obw-card obw-hours-section">
+      return `<section class="obw-card obw-hours-section" data-requirement="${esc(parent.uuid)}">
         <div class="obw-card-head"><span class="name">#${esc(parent.number)} ${esc(parent.name)}</span></div>
         ${groups.length ? groups.map(renderHoursTask).join('') : '<div class="obw-paste-hint">暂无本人子任务</div>'}
       </section>`;
     });
     const unmatched = visibleGroups.filter((group) => !defaultParents.some((parent) => parent.uuid === group.parent?.requirement?.uuid));
     body.innerHTML = '<div id="obw-parent-notice" class="obw-paste-hint" role="status" hidden></div>' +
-      filterHtml + ((hoursFilter !== 'all' || ownerHits && !defaultParents.some(matchesOwner)) && !visibleGroups.length ? '<div class="obw-paste-hint" role="status">暂无符合条件的任务</div>' : '') +
+      filterHtml + '<div id="obw-no-requirements" hidden class="obw-paste-hint" role="status">暂无符合条件的需求或任务</div>' +
       sections.join('') + unmatched.map(renderHoursTask).join('') + `
       <div class="obw-tools">
         <button class="obw-link muted" data-act="clear-done">${icon('sweep', 15)}清除已完成</button>
       </div>`;
+    filterRequirements();
     body.scrollTop = scroll;
     renderParentNotice();
     body.querySelectorAll('.obw-paste textarea').forEach(autoGrow);
@@ -2835,6 +2872,12 @@
 
   function onInput(e) {
     const el = e.target;
+    if (el.matches('.obw-requirement-search')) {
+      requirementQueries[mode] = el.value;
+      root.querySelector('#obw-body').scrollTop = 0;
+      filterRequirements();
+      return;
+    }
     if (el.dataset.combo) {
       const term=el.value;
       showCombo(el);
