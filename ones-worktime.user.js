@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ONES 批量填工时
 // @namespace    local.ones.worktime
-// @version      4.10.0
+// @version      4.11.0
 // @updateURL    https://raw.githubusercontent.com/kk417277146/ones-worktime/main/ones-worktime.meta.js
 // @downloadURL  https://raw.githubusercontent.com/kk417277146/ones-worktime/main/ones-worktime.user.js
 // @description  管理本人子任务，并为已有子任务批量登记工时
@@ -881,7 +881,7 @@
     const end = form.elements.end.value;
     const status = form.elements.transition;
     const estimate = Number(form.elements.estimate?.value);
-    const parent = defaultParents.find((item) => item.uuid === form.dataset.parent);
+    const parent = defaultParents.find((item) => item.uuid === form.dataset.parent) || (mode === "calendar" && calendarTask(form.dataset.task)?.parent);
     if (!parent || !title || title.length > 1024 || (!form.dataset.task && (!start || !end))) {
       throw new Error('请检查任务标题和计划日期。');
     }
@@ -891,7 +891,7 @@
       throw new Error('计划结束日期只能选择计划开始当天至之后第 2 天。');
     }
 
-    let task = children.find((item) => item.uuid === form.dataset.task);
+    let task = calendarTask(form.dataset.task);
     if (!form.dataset.task) {
       if (!state.taskType) throw new Error('请先在顶部选择任务类型');
       if (!state.system) throw new Error('请先在顶部选择所属系统');
@@ -1083,7 +1083,7 @@
 
   /* ---------- 输入控件 ---------- */
   #obw-root input,#obw-root select,#obw-root textarea{width:100%;height:36px;border:1px solid var(--line);border-radius:8px;padding:0 11px;font-size:13px;font-family:inherit;color:var(--t1);background:#fff;outline:none;transition:border-color .15s,box-shadow .15s,background .15s}
-  .obw-choices{position:fixed;z-index:7;background:white;box-shadow:0 6px 22px #172b4d26;border:1px solid var(--line);border-radius:8px;overflow:auto;overscroll-behavior:contain;padding:4px;font-size:13px}
+  .obw-choices{position:fixed;z-index:15;background:white;box-shadow:0 6px 22px #172b4d26;border:1px solid var(--line);border-radius:8px;overflow:auto;overscroll-behavior:contain;padding:4px;font-size:13px}
   .obw-choices>div{padding:8px 10px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
   .obw-choices .active,.obw-choices>div:hover{background:var(--p-soft)}
   .obw-choices [aria-selected=true]{color:var(--p);font-weight:600}
@@ -1116,8 +1116,15 @@
   .obw-field>span{font-size:12px;color:var(--t3)}
 
   /* ---------- 主体 ---------- */
-  #obw-root .obw-quick{padding:16px 18px;margin:14px 0 0}
-  .obw-quick-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+  .obw-cal-menu{position:fixed;z-index:9;background:white;padding:5px;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 22px #172b4d26}
+  #obw-root .obw-cal-menu button{display:block;width:132px;background:white;border:none;text-align:left;padding:10px 16px;border-radius:6px;cursor:pointer}
+  #obw-root .obw-cal-menu button:hover,#obw-root .obw-cal-menu button:focus-visible{color:var(--p);background:var(--p-soft)}
+  #obw-root .obw-cal-dialog .obw-modal-box{max-width:920px;max-height:90vh;overflow:auto}
+  #obw-root .obw-cal-dialog .obw-task-form{min-width:0;grid-template-columns:minmax(150px,1fr) 96px 140px 140px 76px 76px 0}
+  @media(max-width:920px){#obw-root .obw-cal-dialog .obw-task-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .obw-cal-dialog h4{overflow-wrap:anywhere}
+  .obw-cal-dialog .obw-actions{justify-content:flex-end;margin-top:16px}
+  .obw-cal-dialog [hidden]{display:none!important}
   .obw-quick-line{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
   .obw-quick-line .obw-field{width:150px}
   .obw-quick-line .obw-field:nth-child(3){width:100px}
@@ -1126,8 +1133,7 @@
   .obw-quick-line+.obw-quick-line{margin-top:10px}
   .obw-quick-tools .obw-btn{margin-left:auto}
   .obw-quick .obw-status{margin:12px 0 0}
-  .obw-quick-summary{line-height:2;overflow-wrap:anywhere}
-  @media(max-width:620px){.obw-quick-pair{grid-template-columns:1fr}}
+
   .obw-month{background:white;border-radius:14px;padding:18px;overflow:auto}
   .obw-month-nav{display:flex;align-items:center;gap:8px;min-width:440px}
   .obw-month-nav strong{font-size:24px}
@@ -1147,7 +1153,8 @@
   .obw-month-day span.ok,.obw-month-nav .ok{color:var(--ok);font-weight:600}
   .obw-month-day b{min-width:24px;padding:0 5px;white-space:nowrap;line-height:24px;text-align:center;font-weight:500}
   .obw-month-day .today{background:#ef4654;color:white;border-radius:12px}
-  .obw-span{z-index:1;margin:1px 4px 2px;border-radius:6px;padding:0 7px;font-size:12px;line-height:22px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:help}
+  .obw-span{z-index:1;margin:1px 4px 2px;border-radius:6px;padding:0 7px;font-size:12px;line-height:22px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;min-width:0;text-align:left;border:none}
+  .obw-span:hover{filter:brightness(.94)}
   .obw-span.gray{background:#e9edf4;color:#435169}
   .obw-span.blue{background:#dcecff;color:#155dae}
   .obw-span.green{background:#d9f5e9;color:#137252}
@@ -1446,7 +1453,7 @@
     if (root) return;
     mode = initialMode;
     owners = ['','','']; roleIds = ownerRoles.map(()=>new Set()); members = []; ownerHits = null; ownerMessage = ''; ownerRequest++;
-    quick = {parent:'',task:'',rows:[newRow()]};
+    quick = {task:'',rows:[]};
     monthKey = todayStr().slice(0,7);
     hoursFilter = managementFilter = 'all';
 
@@ -1472,7 +1479,8 @@
     }, true);
     root.addEventListener('submit', event => {
       event.preventDefault();
-      if (event.target.matches('.obw-quick')) previewQuick(event.target);
+      if (event.target.matches('.obw-quick')) registerCalendarHours(event.target);
+      if (event.target.matches('.obw-cal-dialog .obw-task-form')) saveCalendarEdit(event.target.closest('.obw-modal'));
     });
     root.addEventListener('mousedown', e=>{
       const el=e.target;
@@ -1498,6 +1506,7 @@
     // 滚动或窗口变化时关闭弹层，避免位置错位
     root.addEventListener('scroll', (e) => {
       if (e.target && e.target.closest && e.target.closest('.obw-pop,.obw-choices')) return; // 弹层内部滚动（时/分列）不关闭
+      root.querySelector('.obw-cal-menu')?.remove();
       closePicker();
     }, true);
     window.addEventListener('resize', closePicker);
@@ -1523,6 +1532,11 @@
         return;
       }
       if (e.key === 'Escape') {
+        if (running) return;
+        const menu = root.querySelector('.obw-cal-menu');
+        if (menu) { menu.remove(); return; }
+        const dialog = root.querySelector('.obw-cal-dialog');
+        if (dialog) { dismissCalendar(dialog); return; }
         if (picker) { closePicker(); return; }
         const modal = root.querySelector('.obw-modal');
         if (modal) modal.remove(); else close();
@@ -1712,8 +1726,8 @@
       maxHeight:Math.min(288,(up?rect.top:innerHeight-rect.bottom)-10)+'px',
       [up?'bottom':'top']:(up?innerHeight-rect.top+4:rect.bottom+4)+'px'});
     const native=comboSelect(input);
-    const options=native?[]:system?optionCache.system:defaultParents.map(p=>({id:p.uuid,label:quickLabel(p)}));
-    combo={input,menu,system,native,old:input.value,options,selected:native?input.value:system?state.system:quick.parent};
+    const options=native?[]:optionCache.system;
+    combo={input,menu,system,native,old:input.value,options,selected:native?input.value:state.system};
     input.setAttribute("aria-controls",menu.id);
     input.setAttribute('aria-expanded','true');
     root.appendChild(menu);
@@ -1763,7 +1777,7 @@
       state.system=option.id;
       state.systemManual=true;
       saveState(state);
-    } else updateQuick(c.input,option.id);
+    }
     c.input.blur();
   }
 
@@ -1865,7 +1879,7 @@
     const uid = state.uid;
     try {
       const res = await api('items/graphql',{
-        query:'query TASKS { list: tasks(filterGroup: $filterGroup) { uuid number name parent { uuid } assign { uuid } status { uuid name } field027 field028 } }',
+        query:'query TASKS { list: tasks(filterGroup: $filterGroup) { uuid number name parent { uuid } assign { uuid } status { uuid name } field027 field028 estimatedHours totalManhour } }',
         variables:{filterGroup:[{project_in:[activeProject],assign_in:[uid]}]}
       });
       if (res?.errors?.length || !Array.isArray(res?.data?.list)) throw new Error(res?.errors?.[0]?.message || '未返回历史任务');
@@ -1935,7 +1949,7 @@
         const status = r.t.status?.name || '未开始';
         const color = status==='已完成' ? 'green' : status==='进行中' ? 'blue' : 'gray';
         const detail = r.title+' · '+status+'\n'+(r.extra?'实际登记日 '+r.start:r.start+' 至 '+r.end);
-        bars += `<div class="obw-span ${color}" title="${esc(detail)}" style="grid-column:${left+1}/${right+2};grid-row:${lane+2}">${r.start<days[i]?'‹ ':''}${r.extra?'◷ ':''}${esc(r.t.name)}</div>`;
+        bars += `<button type="button" data-act="calendar-task" data-task="${esc(r.t.uuid)}" data-first="${days[i+left]}" data-days="${right-left+1}" class="obw-span ${color}" title="${esc(detail)}" style="grid-column:${left+1}/${right+2};grid-row:${lane+2}">${r.start<days[i]?'‹ ':''}${r.extra?'◷ ':''}${esc(r.t.name)}</button>`;
       }
       const cells = days.slice(i,i+7).map((day,k)=>{
         const tone = day.startsWith(key) && totals[i+k]>0 ? dayState(totals[i+k]/HOURS_UNIT) : '';
@@ -1965,28 +1979,109 @@
   }
 
   const quickLabel = p => '#'+p.number+' '+p.name;
-  function quickTasks() {
-    return children.filter(t => t.parent?.uuid === quick.parent);
+  function calendarTask(id) {
+    return children.find(t=>t.uuid===id) || (mode==='calendar' && historyPlan?.tasks.find(t=>t.uuid===id));
+  }
+
+  function calendarMenu(bar, event) {
+    if (running) return;
+    const rect = bar.getBoundingClientRect();
+    const count = Number(bar.dataset.days);
+    const x = event.detail ? event.clientX : rect.left;
+    const y = event.detail ? event.clientY : rect.bottom;
+    const offset = Math.min(count-1,Math.max(0,Math.floor(count*(x-rect.left)/rect.width)));
+    const date = shiftDate(bar.dataset.first,offset);
+    const menu = document.createElement('div');
+    menu.className = 'obw-cal-menu';
+    menu.innerHTML = '<button type="button">编辑任务</button><button type="button">登记工时</button>';
+    root.append(menu);
+    menu.style.left = Math.max(6,Math.min(x,innerWidth-menu.offsetWidth-6))+'px';
+    menu.style.top = Math.max(6,Math.min(y,innerHeight-menu.offsetHeight-6))+'px';
+    menu.onclick = e => {
+      if (!e.target.matches('button')) return;
+      const task = calendarTask(bar.dataset.task);
+      menu.remove();
+      if (task) openCalendarDialog(task,date,e.target===menu.firstElementChild);
+    };
+    menu.firstElementChild.focus({preventScroll:true});
+  }
+
+  function dismissCalendar(dialog) {
+    if (running) return;
+    hideCombo();
+    quick = {task:'',rows:[]};
+    dialog.remove();
+  }
+
+  function openCalendarDialog(task,date,edit) {
+    const dialog = document.createElement('div');
+    dialog.className = 'obw-modal obw-cal-dialog';
+    quick = {task:task.uuid,rows:[newRow(date)]};
+    dialog.innerHTML = `<div class="obw-modal-box" role="dialog" aria-modal="true">
+      <button type="button" class="obw-ic" style="float:right" aria-label="关闭" data-act="cal-dismiss">${icon('close',18)}</button>
+      <h4>${edit?'编辑任务':'登记工时'} · ${esc(quickLabel(task))}</h4>
+      ${edit ? managementRow(task.parent,task) : quickForm()}
+      ${edit ? `<div class="obw-quick-line" hidden style="margin-top:14px">
+        <label class="obw-field">完成日期<input required type="date" value="${date}"></label>
+        <label class="obw-field">开始时间<input required type="time" value="09:00"></label>
+        <label class="obw-field">工时（h）<input required type="number" step="0.5" min="0.5"></label>
+      </div><div class="obw-actions"><button class="obw-btn" data-act="cal-dismiss">取消</button>
+      <button class="obw-btn primary" data-act="cal-save">保存修改</button></div>` : ''}
+    </div>`;
+    root.querySelector('.obw-drawer').append(dialog);
+    if (edit) {
+      const select = dialog.querySelector('select');
+      select.onchange = () => {
+        dialog.querySelector('.obw-quick-line').hidden = !select.value || select.selectedOptions[0]?.text !== '已完成';
+      };
+      loadStatusOptions(select);
+    }
+    dialog.querySelector(edit?'input[name="title"]':'input[name="hours"]').focus();
+  }
+
+  function calendarSuccess(dialog,message) {
+    dialog.querySelector('.obw-modal-box').innerHTML = `<div class="obw-status ok" role="status">${esc(message)}</div>
+      <div class="obw-actions"><button class="obw-btn primary" data-act="cal-dismiss">完成</button></div>`;
+    dialog.querySelector('button').focus();
+  }
+
+  async function saveCalendarEdit(dialog) {
+    if (running) return;
+    hideCombo();
+    const form = dialog.querySelector('form');
+    const line = dialog.querySelector('.obw-quick-line');
+    let worklog;
+    if (!line.hidden) {
+      const inputs = [...line.querySelectorAll('input')];
+      if (!inputs.every(input=>input.reportValidity())) return;
+      const [date,time,hours] = inputs.map(input=>input.value);
+      const [h,m] = time.split(':').map(Number);
+      worklog = {completionDate:date,startTime:dateToTs(date)+3600*h+60*m,hours:Math.round(Number(hours)*HOURS_UNIT)};
+    }
+    running = dialog.inert = true;
+    try {
+      await saveManagedTask(form,worklog);
+      const task = calendarTask(form.dataset.task);
+      if (worklog) task.totalManhour = (task.totalManhour||0)+worklog.hours;
+      dialog.inert = false;
+      calendarSuccess(dialog,'任务已保存'+(worklog?'，已登记 '+worklog.hours/HOURS_UNIT+'h':''));
+    } catch (error) {
+      const msg = form.querySelector('.obw-task-message');
+      msg.className = 'obw-task-message obw-status err';
+      msg.textContent = error.message;
+    } finally {
+      running = dialog.inert = false;
+      parkedManagement = null;
+      loadCalendar();
+    }
   }
 
   function quickForm() {
-    const parents = defaultParents;
-    const chosen = parents.find(p=>p.uuid===quick.parent);
-    const tasks = quickTasks();
-    const task = tasks.find(t => t.uuid === quick.task);
+    const task = calendarTask(quick.task);
     const canFinish = task && ['未开始','进行中'].includes(task.status?.name);
     if (!canFinish) quick.rows.forEach(row => row.closeTask = false);
     const locked = pendingCompletions().has(quick.task);
-    const options = (list, value) => list.map(t =>
-      `<option value="${esc(t.uuid)}"${t.uuid === value ? ' selected':''}>#${esc(t.number)} ${esc(t.name)}${t.status?.name ? ' · '+esc(t.status.name) : ''}</option>`
-    ).join('');
-    return `<form class="obw-card obw-quick" ${running?"inert":""}>
-      <strong>快捷登记工时</strong>
-      <div class="obw-quick-pair">
-        <label class="obw-field"><span>IT 需求</span><input name="parent" role="combobox" aria-controls="obw-choices" aria-expanded="false" aria-autocomplete="list" data-combo="parent" autocomplete="off" required value="${esc(chosen?quickLabel(chosen):'')}" placeholder="${parents.length?'搜索需求编号或名称':'暂无符合条件的需求'}" ${parents.length?'':'disabled'}></label>
-        <label class="obw-field"><span>子任务</span><select name="task" required ${tasks.length?'':'disabled'}>
-          <option value="">${chosen && !tasks.length?'该需求下暂无本人子任务':'请选择子任务'}</option>${options(tasks,quick.task)}</select></label>
-      </div>
+    return `<form class="obw-quick" ${running?"inert":""}>
       ${quick.rows.map((row,i)=>`<div class="obw-quick-line" data-index="${i}">
         <label class="obw-field"><span>日期</span><input type="date" name="date" required value="${esc(row.date)}"></label>
         <label class="obw-field"><span>开始时间</span><input type="time" name="startTime" required value="${esc(row.startTime)}"></label>
@@ -2018,7 +2113,7 @@
     if (act !== 'quick-delete') root.querySelector('.obw-quick [data-index="'+(rows.length-1)+'"] [name="hours"]').focus();
   }
 
-  function updateQuick(el, parentId) {
+  function updateQuick(el) {
     if (running || !el.isConnected) return;
     quick.message = '';
     el.form.querySelector('[role="status"]').textContent = '';
@@ -2034,42 +2129,17 @@
       } else row[el.name] = el.value;
       return;
     }
-    if (el.name === 'parent') {
-      quick.parent = parentId || '';
-      const tasks = quickTasks();
-      quick.task = tasks.length === 1 ? tasks[0].uuid : '';
-    } else quick[el.name] = el.value;
-    quick.rows.forEach(row => row.closeTask = false);
-    el.form.outerHTML = quickForm();
-    root.querySelector('.obw-quick select[name="task"]')?.focus({preventScroll:true});
+
   }
 
-  function previewQuick(form) {
-    if (running || !form.reportValidity() || root.querySelector('.obw-modal')) return;
-    const task = quickTasks().find(t => t.uuid === quick.task);
-    const parent = defaultParents.find(p => p.uuid === quick.parent);
-    if (!task || !parent || !state.uid) return;
+  function registerCalendarHours(form) {
+    if (running || !form.reportValidity()) return;
+    const task = calendarTask(quick.task);
+    if (!task) return;
     const items = buildItems([{parent:task,rows:quick.rows}], message => {
       form.querySelector('[role="status"]').innerHTML = '<div class="obw-status err">'+message+'</div>';
     });
-    if (!items) return;
-    const sum = round2(items.reduce((total,it)=>total+it.hours,0));
-    const modal = document.createElement('div');
-    modal.className = 'obw-modal';
-    modal.innerHTML = `<div class="obw-modal-box" role="dialog" aria-label="确认登记工时">
-      <h4>确认登记工时 · ${items.length} 条 · ${sum}h</h4>
-      <div class="obw-quick-summary">需求　${esc(parent.name)}<br>子任务　#${esc(task.number)} ${esc(task.name)}
-        <div style="max-height:45vh;overflow:auto;margin-top:12px">
-          ${items.map(it=>`<div>${esc(it.date)}　${it.startLabel} – ${it.endLabel}　<b>${it.hours}h</b>${it.row.closeTask?'　同时完成任务':''}</div>`).join('')}
-        </div></div>
-      <div class="obw-actions"><button class="obw-btn" data-act="pv-cancel">返回修改</button>
-        <button class="obw-btn primary" type="button">${items.some(it=>it.row.closeTask)?'确认登记并完成任务':'确认登记'}</button></div></div>`;
-    root.querySelector('.obw-drawer').appendChild(modal);
-    modal.querySelector('.primary').addEventListener('click', () => {
-      modal.remove();
-      submitQuick(items);
-    }, {once:true});
-    modal.querySelector('[data-act="pv-cancel"]').focus();
+    if (items) submitQuick(items);
   }
 
   async function submitQuick(items) {
@@ -2097,7 +2167,8 @@
       running = false;
       parkedManagement = null;
       root.classList.remove('obw-busy');
-      root.querySelector('.obw-quick').outerHTML = quickForm();
+      if (quick.ok) calendarSuccess(root.querySelector('.obw-cal-dialog'),quick.message);
+      else root.querySelector('.obw-quick').outerHTML = quickForm();
       if (saved) loadCalendar();
     }
   }
@@ -2107,7 +2178,7 @@
     const {html,sum,average,averageTone} = calendarGrid(monthKey,children.concat(historyPlan?.tasks || []),monthData);
     const [year,month] = monthKey.split('-');
     if (!body.querySelector('.obw-calendar-content')) {
-      body.innerHTML = '<div class="obw-calendar-content"></div>'+quickForm();
+      body.innerHTML = '<div class="obw-calendar-content"></div>';
     }
     body.querySelector('.obw-calendar-content').innerHTML = `<div id="obw-parent-notice" role="status" hidden></div>
       <div class="obw-month">
@@ -2117,7 +2188,7 @@
           <button class="obw-btn" data-act="month-today">今天</button>
           <button class="obw-btn" data-act="month-next" aria-label="下个月">›</button>
         </div>
-        <div class="obw-month-info">● 未开始　<span style="color:var(--p)">● 进行中</span>　<span style="color:var(--ok)">● 已完成</span>　◷ 计划外登记　·　工时取自本人 ONES 工时日历（跨项目），悬停查看明细</div>
+        <div class="obw-month-info">● 未开始　<span style="color:var(--p)">● 进行中</span>　<span style="color:var(--ok)">● 已完成</span>　◷ 计划外登记　·　工时取自本人 ONES 工时日历（跨项目），悬停查看明细，点击任务可编辑或登记工时</div>
         ${monthError ? `<div class="obw-month-info" role="alert">工时读取失败：${esc(monthError)} <button class="obw-link" data-act="month-retry">重试</button></div>` : !monthData && children.length ? '<div class="obw-month-info">正在加载已登记工时…</div>' : ''}
         ${historyPlan?.loading ? '<div class="obw-month-info">正在加载已发布和已关闭需求的排期…</div>' : ''}
         ${historyPlan?.error ? `<div role="alert">历史排期加载失败：${esc(historyPlan.error)} <button class="obw-link" data-act="history-retry">重试</button></div>` : ''}
@@ -2598,6 +2669,9 @@
   }
 
   function onClick(e) {
+    root.querySelector('.obw-cal-menu')?.remove();
+    const dialog = root.querySelector('.obw-cal-dialog');
+    if (dialog && !dialog.contains(e.target)) return;
     const pickBtn = e.target.closest('[data-pick]');
     if (pickBtn && root.contains(pickBtn)) { openPicker(pickBtn); return; }
     const el = e.target.closest('[data-act]');
@@ -2609,6 +2683,9 @@
     const act = el.dataset.act;
     const g = findGroup(el.dataset.g);
     switch (act) {
+      case 'calendar-task': calendarMenu(el,e); return;
+      case 'cal-dismiss': dismissCalendar(dialog); return;
+      case 'cal-save': saveCalendarEdit(dialog); return;
       case 'owners-clear':
         if (!running) { owners = ['','','']; applyOwners(); }
         return;
@@ -2859,7 +2936,7 @@
         const h = Number(r.hours);
         if (!r.hours && !r.title && !r.closeTask) return; // 空行跳过
         const where = `第 ${gi + 1} 组第 ${ri + 1} 行`;
-        if (!r.done && !children.some((task) => task.uuid === g.parent?.uuid)) { errs.push(`${where}：子任务已不在可登记列表中`); return; }
+        if (!r.done && !calendarTask(g.parent?.uuid)) { errs.push(`${where}：子任务已不在可登记列表中`); return; }
         if (!r.date) errs.push(`${where}：缺少日期`);
         if (!Number.isFinite(h) || h < 0.5 || h * 2 % 1 !== 0) errs.push(`${where}：工时须为 0.5 小时的正整数倍`);
         const startTime = r.startTime || DEFAULT_START_TIME;
@@ -2878,7 +2955,7 @@
       const id = it.task.uuid;
       if (closing.has(id)) { showError('同一子任务只能选择一条完成记录'); return null; }
       closing.add(id);
-      if (children.find(t => t.uuid === id)?.status?.name === '已完成') {
+      if (calendarTask(id)?.status?.name === '已完成') {
         showError('该子任务已完成，请取消勾选后再登记工时'); return null;
       }
     }
@@ -2950,7 +3027,7 @@
   }
 
   async function completeWithHours(it) {
-    const task = children.find(child => child.uuid === it.task.uuid);
+    const task = calendarTask(it.task.uuid);
     if (!task || !['未开始','进行中'].includes(task.status?.name)) throw new Error('当前状态无法完成，请刷新并核对任务');
     const end = dateInput(task.field028) || it.date;
     const steps = task.status.name === '未开始' ? ['开始任务','完成任务'] : ['完成任务'];
@@ -2986,7 +3063,7 @@
     delete row.statusCls;
     const recorded = recordedHoursNotices.get(it.task.uuid) || { count: 0, hours: 0 };
     recordedHoursNotices.set(it.task.uuid, { count: recorded.count + 1, hours: recorded.hours + it.hours, closed: recorded.closed || row.closeTask });
-    const task = children.find((child) => child.uuid === it.task.uuid);
+    const task = calendarTask(it.task.uuid);
     if (task) task.totalManhour = (task.totalManhour || 0) + Math.round(it.hours * HOURS_UNIT);
   }
 
