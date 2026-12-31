@@ -7,7 +7,12 @@
 ## 安装与升级
 
 1. 安装并启用 [Tampermonkey](https://www.tampermonkey.net/)。
-2. **使用 Microsoft Edge 时，请开启「允许用户脚本」。** 在地址栏输入 `edge://extensions/` 并按回车，找到「篡改猴」，点击「详细信息」，打开下图红框中的开关。仅在信任该扩展时开启此权限。
+2. **Chrome 和 Edge 都需要为篡改猴开启「允许用户脚本」。** 仅在信任该扩展时开启此权限。
+
+   - **Google Chrome（138 及以上）** 在地址栏输入 `chrome://extensions/` 并按回车，找到「篡改猴」，点击「详情」，开启「允许用户脚本」。若使用旧版 Chrome，请参阅 [Chrome 官方说明](https://developer.chrome.com/docs/extensions/reference/api/userScripts)。
+   - **Microsoft Edge** 在地址栏输入 `edge://extensions/` 并按回车，找到「篡改猴」，点击「详细信息」，开启「允许用户脚本」。
+
+   下图以 Edge 为例，红框标出了需要开启的选项。
 
    <img src="assets/edge-allow-user-scripts.png" alt="Edge 篡改猴扩展详情页，红框标出了已开启的「允许用户脚本」开关" width="620">
 
