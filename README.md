@@ -16,10 +16,13 @@
 
    <img src="assets/edge-allow-user-scripts.png" alt="Edge 篡改猴扩展详情页，红框标出了已开启的「允许用户脚本」开关" width="620">
 
-3. 打开 [安装或升级 ONES 批量填工时](https://raw.githubusercontent.com/kk417277146/ones-worktime/main/ones-worktime.user.js)，检查来源与脚本内容后确认安装。
+3. 点击下方按钮，在篡改猴中检查脚本来源和内容后确认安装。
+
+   [![点击安装或升级 ONES 批量填工时](assets/install.svg)](https://raw.githubusercontent.com/kk417277146/ones-worktime/main/ones-worktime.user.js)
+
 4. 刷新 ONES 项目页面，点击小紫打开工具。
 
-旧版手动粘贴安装的用户请通过上面的链接更新一次。若出现两个同名脚本，请仅启用新版。第一次升级前请先保存未提交的工作。
+旧版手动粘贴安装的用户请通过上面的按钮更新一次。若出现两个同名脚本，请仅启用新版。第一次升级前请先保存未提交的工作。
 
 从 4.10.0 起，篡改猴可按自己的更新设置检查 GitHub 上的版本。请启用脚本更新检查，并确认浏览器可以访问 raw.githubusercontent.com。新版本可能需要确认。若刚发布仍显示旧版，请稍后再检查。
 
