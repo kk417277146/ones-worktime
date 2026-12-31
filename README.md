@@ -7,8 +7,12 @@
 ## 安装与升级
 
 1. 安装并启用 [Tampermonkey](https://www.tampermonkey.net/)。
-2. 打开 [安装或升级 ONES 批量填工时](https://raw.githubusercontent.com/kk417277146/ones-worktime/main/ones-worktime.user.js)，检查来源与脚本内容后确认安装。
-3. 刷新 ONES 项目页面，点击小紫打开工具。
+2. **使用 Microsoft Edge 时，请开启「允许用户脚本」。** 在地址栏输入 `edge://extensions/` 并按回车，找到「篡改猴」，点击「详细信息」，打开下图红框中的开关。仅在信任该扩展时开启此权限。
+
+   <img src="assets/edge-allow-user-scripts.png" alt="Edge 篡改猴扩展详情页，红框标出了已开启的「允许用户脚本」开关" width="620">
+
+3. 打开 [安装或升级 ONES 批量填工时](https://raw.githubusercontent.com/kk417277146/ones-worktime/main/ones-worktime.user.js)，检查来源与脚本内容后确认安装。
+4. 刷新 ONES 项目页面，点击小紫打开工具。
 
 旧版手动粘贴安装的用户请通过上面的链接更新一次。若出现两个同名脚本，请仅启用新版。第一次升级前请先保存未提交的工作。
 
